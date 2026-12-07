@@ -205,11 +205,10 @@ class ApiEndpointsTest extends TestCase
 
     private function createLaiks(): Laiks
     {
-        return Laiks::forceCreate([
+        return Laiks::create([
             'DienasTips' => 'normal',
             'sakumalaiks' => '08:00:00',
             'beigulaiks' => '08:40:00',
-            'Diena' => 'Pirmdiena',
         ]);
     }
 
