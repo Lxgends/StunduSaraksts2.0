@@ -96,8 +96,8 @@ class AbsenceService
     /**
      * Normalise a date value to the Y-m-d format used by the database.
      *
-     * Comparing a DATE column against a "Y-m-d H:i:s" string fails on the
-     * upper boundary in SQLite, so always bind a date-only value.
+     * Comparing a DATE column against a full "Y-m-d H:i:s" value can miss
+     * the last day of an absence, so always bind a date-only value.
      *
      * @param string|\DateTimeInterface $date
      */

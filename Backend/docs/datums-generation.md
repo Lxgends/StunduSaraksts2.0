@@ -17,12 +17,14 @@ Backend/
 │   └── Services/
 │       └── DatumsService.php               # datumu loģika
 ├── tests/Feature/
-│   ├── DatumsServiceTest.php               # servisa testi
-│   └── GenerateDatumsCommandTest.php       # komandas testi
+│   ├── AbsenceServiceTest.php              # prombūtņu servisa testi
+│   ├── ApiEndpointsTest.php                # API testi
+│   ├── DatumsServiceTest.php               # datumu servisa testi
+│   ├── GenerateDatumsCommandTest.php       # datumu komandas testi
+│   └── ModelRelationshipsTest.php          # modeļu saišu testi
 ├── docs/
 │   └── datums-generation.md                # šī dokumentācija
-├── phpunit.xml                             # testi ar SQLite atmiņā
-└── phpunit.mysql.xml                       # testi ar MySQL/MAMP
+└── phpunit.xml                             # testi ar MySQL/MAMP
 ```
 
 Pilni ceļi šajā darba kopijā:
@@ -30,10 +32,12 @@ Pilni ceļi šajā darba kopijā:
 - `/home/user/StunduSaraksts2.0/Backend/app/Services/DatumsService.php`
 - `/home/user/StunduSaraksts2.0/Backend/app/Console/Commands/GenerateDatums.php`
 - `/home/user/StunduSaraksts2.0/Backend/app/Console/Kernel.php`
+- `/home/user/StunduSaraksts2.0/Backend/tests/Feature/AbsenceServiceTest.php`
+- `/home/user/StunduSaraksts2.0/Backend/tests/Feature/ApiEndpointsTest.php`
 - `/home/user/StunduSaraksts2.0/Backend/tests/Feature/DatumsServiceTest.php`
 - `/home/user/StunduSaraksts2.0/Backend/tests/Feature/GenerateDatumsCommandTest.php`
+- `/home/user/StunduSaraksts2.0/Backend/tests/Feature/ModelRelationshipsTest.php`
 - `/home/user/StunduSaraksts2.0/Backend/phpunit.xml`
-- `/home/user/StunduSaraksts2.0/Backend/phpunit.mysql.xml`
 
 Visas komandas jāpalaiž no `Backend/` mapes, jo tur atrodas `artisan`:
 
@@ -137,31 +141,20 @@ CREATE DATABASE stundusaraksts
 php artisan migrate
 ```
 
-## Testi
+## Testi (MySQL / MAMP)
 
-### SQLite (ieteicamais variants)
+Testi izmanto MySQL, tāpēc MAMP MySQL serverim jābūt palaistam. `phpunit.xml`
+nosaka:
 
-Noklusējuma `phpunit.xml` izmanto SQLite atmiņā, tāpēc testiem nav vajadzīgs
-MAMP un tie neaiztiek tavu īsto datubāzi:
-
-```bash
-php artisan test --filter='Datums|GenerateDatums'
+```xml
+<env name="DB_CONNECTION" value="mysql"/>
+<env name="DB_DATABASE" value="stundusaraksts_test"/>
 ```
 
-Nepieciešams PHP paplašinājums `pdo_sqlite`. Pārbaudīt:
+Hosts, ports, lietotājs un parole tiek ņemti no `Backend/.env`. Datubāzes
+nosaukums vienmēr tiek nomainīts uz `stundusaraksts_test`.
 
-```bash
-php -m | grep pdo_sqlite     # macOS/Linux
-php -m | findstr pdo_sqlite  # Windows
-```
-
-### MySQL / MAMP
-
-Ja gribi testus pret MySQL, izmanto atsevišķu testu datubāzi. `phpunit.mysql.xml`
-izmanto hostu, portu un lietotāju no `.env`, bet datubāzes nosaukumu nomaina uz
-`stundusaraksts_test`.
-
-1. Izveido atsevišķu datubāzi (NEVIS `stundusaraksts`):
+1. Izveido atsevišķu testu datubāzi (NEVIS `stundusaraksts`):
 
 ```sql
 CREATE DATABASE stundusaraksts_test
@@ -169,16 +162,19 @@ CREATE DATABASE stundusaraksts_test
     COLLATE utf8mb4_unicode_ci;
 ```
 
-2. Palaid testus ar MySQL konfigurāciju. Šeit jāizmanto PHPUnit tieši, jo
-   `php artisan test` vienmēr piespiež `phpunit.xml`:
+2. Palaid testus:
 
 ```bash
-# macOS / Linux
-vendor/bin/phpunit --configuration=phpunit.mysql.xml --filter='Datums|GenerateDatums'
+# Visi testi
+php artisan test
 
-# Windows
-php vendor/phpunit/phpunit/phpunit --configuration=phpunit.mysql.xml --filter='Datums|GenerateDatums'
+# Tikai ar datumiem saistītie
+php artisan test --filter='Datums|GenerateDatums'
+
+# Jaunie API, prombūtņu un modeļu testi
+php artisan test --filter='ApiEndpoints|AbsenceService|ModelRelationships'
 ```
 
 > **Uzmanību:** `RefreshDatabase` pirms katra testa notīra testu datubāzi.
-> Nekad nenorādi `phpunit.mysql.xml` failā īsto `stundusaraksts` datubāzi.
+> `phpunit.xml` drīkst norādīt tikai `stundusaraksts_test`, nekad īsto
+> `stundusaraksts` datubāzi.
