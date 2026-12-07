@@ -12,7 +12,11 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
+        // Keep the planned weeks up to date. The command is idempotent, so
+        // running it again only fills in weeks that are still missing.
+        $schedule->command('datums:generate')
+            ->monthlyOn(1, '04:00')
+            ->withoutOverlapping();
     }
 
     /**
