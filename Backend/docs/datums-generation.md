@@ -148,21 +148,38 @@ nosaka:
 
 ```xml
 <env name="DB_CONNECTION" value="mysql"/>
-<env name="DB_DATABASE" value="stundusaraksts_test"/>
+<env name="DB_DATABASE" value="stundusaraksts"/>
 ```
 
-Hosts, ports, lietotājs un parole tiek ņemti no `Backend/.env`. Datubāzes
-nosaukums vienmēr tiek nomainīts uz `stundusaraksts_test`.
+Hosts, ports, lietotājs un parole tiek ņemti no `Backend/.env`.
 
-1. Izveido atsevišķu testu datubāzi (NEVIS `stundusaraksts`):
+> **Uzmanību:** testi strādā ar īsto `stundusaraksts` datubāzi.
+> `RefreshDatabase` pirms testiem izdzēš visas tabulas un izveido tās no jauna,
+> tāpēc **visi dati tiks izdzēsti**. Pirms katras testu palaišanas izveido
+> dublējumu.
 
-```sql
-CREATE DATABASE stundusaraksts_test
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
+### Dublējums pirms testiem
+
+macOS / MAMP (noklusējuma ports 8889):
+
+```bash
+mkdir -p ~/backup
+
+/Applications/MAMP/Library/bin/mysqldump \
+    -u root -proot -h 127.0.0.1 -P 8889 \
+    --single-transaction stundusaraksts \
+    > ~/backup/stundusaraksts-$(date +%Y%m%d-%H%M%S).sql
 ```
 
-2. Palaid testus:
+Windows / MAMP (noklusējuma ports 3306):
+
+```bat
+"C:\MAMP\bin\mysql\bin\mysqldump.exe" -u root -proot ^
+    -h 127.0.0.1 -P 3306 --single-transaction stundusaraksts ^
+    > "%USERPROFILE%\backup\stundusaraksts.sql"
+```
+
+### Testu palaišana
 
 ```bash
 # Visi testi
@@ -175,6 +192,14 @@ php artisan test --filter='Datums|GenerateDatums'
 php artisan test --filter='ApiEndpoints|AbsenceService|ModelRelationships'
 ```
 
-> **Uzmanību:** `RefreshDatabase` pirms katra testa notīra testu datubāzi.
-> `phpunit.xml` drīkst norādīt tikai `stundusaraksts_test`, nekad īsto
-> `stundusaraksts` datubāzi.
+### Datu atjaunošana pēc testiem
+
+```bash
+/Applications/MAMP/Library/bin/mysql \
+    -u root -proot -h 127.0.0.1 -P 8889 stundusaraksts \
+    < ~/backup/stundusaraksts-YYYYMMDD-HHMMSS.sql
+```
+
+> Ja negribi riskēt ar īstajiem datiem, izveido atsevišķu datubāzi
+> `stundusaraksts_test` un `phpunit.xml` norādi to. Tādā gadījumā testi
+> neaiztiks `stundusaraksts`.
