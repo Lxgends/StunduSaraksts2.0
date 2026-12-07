@@ -12,19 +12,17 @@ class AbsenceService
      * Check if a teacher is absent on a specific date
      *
      * @param int $pasniedzejsId
-     * @param string|Carbon $date
+     * @param string|\DateTimeInterface $date
      * @return bool
      */
     public function isTeacherAbsent(int $pasniedzejsId, $date): bool
     {
-        if (!$date instanceof Carbon) {
-            $date = Carbon::parse($date);
-        }
+        $date = $this->toDateString($date);
         
         return Absences::where('absence_type', 'pasniedzejs')
             ->where('pasniedzejsID', $pasniedzejsId)
-            ->where('sakuma_datums', '<=', $date)
-            ->where('beigu_datums', '>=', $date)
+            ->whereDate('sakuma_datums', '<=', $date)
+            ->whereDate('beigu_datums', '>=', $date)
             ->exists();
     }
     
@@ -32,19 +30,17 @@ class AbsenceService
      * Check if a course is absent on a specific date
      *
      * @param int $kurssId
-     * @param string|Carbon $date
+     * @param string|\DateTimeInterface $date
      * @return bool
      */
     public function isCourseAbsent(int $kurssId, $date): bool
     {
-        if (!$date instanceof Carbon) {
-            $date = Carbon::parse($date);
-        }
+        $date = $this->toDateString($date);
         
         return Absences::where('absence_type', 'kurss')
             ->where('kurssID', $kurssId)
-            ->where('sakuma_datums', '<=', $date)
-            ->where('beigu_datums', '>=', $date)
+            ->whereDate('sakuma_datums', '<=', $date)
+            ->whereDate('beigu_datums', '>=', $date)
             ->exists();
     }
     
@@ -71,30 +67,46 @@ class AbsenceService
      * Get all teacher absences between two dates
      *
      * @param int $pasniedzejsId
-     * @param string|Carbon $startDate
-     * @param string|Carbon $endDate
+     * @param string|\DateTimeInterface $startDate
+     * @param string|\DateTimeInterface $endDate
      * @return \Illuminate\Database\Eloquent\Collection
      */
     public function getTeacherAbsencesBetween(int $pasniedzejsId, $startDate, $endDate)
     {
-        if (!$startDate instanceof Carbon) {
-            $startDate = Carbon::parse($startDate);
-        }
-        
-        if (!$endDate instanceof Carbon) {
-            $endDate = Carbon::parse($endDate);
-        }
+        $startDate = $this->toDateString($startDate);
+        $endDate = $this->toDateString($endDate);
         
         return Absences::where('absence_type', 'pasniedzejs')
             ->where('pasniedzejsID', $pasniedzejsId)
             ->where(function ($query) use ($startDate, $endDate) {
-                $query->whereBetween('sakuma_datums', [$startDate, $endDate])
-                    ->orWhereBetween('beigu_datums', [$startDate, $endDate])
-                    ->orWhere(function ($q) use ($startDate, $endDate) {
-                        $q->where('sakuma_datums', '<=', $startDate)
-                          ->where('beigu_datums', '>=', $endDate);
-                    });
+                $query->where(function ($q) use ($startDate, $endDate) {
+                    $q->whereDate('sakuma_datums', '>=', $startDate)
+                      ->whereDate('sakuma_datums', '<=', $endDate);
+                })->orWhere(function ($q) use ($startDate, $endDate) {
+                    $q->whereDate('beigu_datums', '>=', $startDate)
+                      ->whereDate('beigu_datums', '<=', $endDate);
+                })->orWhere(function ($q) use ($startDate, $endDate) {
+                    $q->whereDate('sakuma_datums', '<=', $startDate)
+                      ->whereDate('beigu_datums', '>=', $endDate);
+                });
             })
             ->get();
+    }
+
+    /**
+     * Normalise a date value to the Y-m-d format used by the database.
+     *
+     * Comparing a DATE column against a "Y-m-d H:i:s" string fails on the
+     * upper boundary in SQLite, so always bind a date-only value.
+     *
+     * @param string|\DateTimeInterface $date
+     */
+    private function toDateString($date): string
+    {
+        if ($date instanceof \DateTimeInterface) {
+            return $date->format('Y-m-d');
+        }
+
+        return Carbon::parse($date)->toDateString();
     }
 }
